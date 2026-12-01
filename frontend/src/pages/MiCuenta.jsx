@@ -6,6 +6,9 @@ import { dinero } from "../utils/comercio";
 import CambiarPassword from "../components/CambiarPassword";
 import MisFavoritosDirecciones from "../components/MisFavoritosDirecciones";
 import Estado from "../components/Estado";
+import Insignia from "../components/Insignia";
+import SeguimientoPedido from "../components/SeguimientoPedido";
+import MisAsesorias from "../components/MisAsesorias";
 export default function MiCuenta() {
   const { user, logout } = useAuth(),
     navigate = useNavigate();
@@ -106,10 +109,18 @@ export default function MiCuenta() {
                       Pedido #{p.id} ·{" "}
                       {new Date(p.fecha).toLocaleDateString("es-CL")}
                     </span>
-                    <span>
-                      {dinero(p.total)} · {p.estado}
+                    <span className="d-flex gap-2 align-items-center flex-wrap">
+                      {dinero(p.total)} ·{" "}
+                      {p.estado === "RECHAZADO" ? (
+                        <span className="badge text-bg-dark">Pago rechazado</span>
+                      ) : p.estadoPedido ? (
+                        <Insignia estado={p.estadoPedido} />
+                      ) : (
+                        p.estado
+                      )}
                     </span>
                   </summary>
+                  <SeguimientoPedido pedido={p} />
                   <ul>
                     {p.lineas.map((l) => (
                       <li key={l.productoId}>
@@ -146,6 +157,7 @@ export default function MiCuenta() {
               ))
             )}
           </Estado>
+          {user.rol !== "ADMINISTRADOR" && <MisAsesorias />}
           <MisFavoritosDirecciones />
           <div className="account-security mt-5">
             <p className="eyebrow">SEGURIDAD DE TU CUENTA</p>

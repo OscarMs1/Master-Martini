@@ -131,7 +131,7 @@ Resources:
           cd Master-Martini
           cp .env.example .env
           setv() { sed -i "s|^$1=.*|$1=$2|" .env; }
-          for k in DB_ROOT_PASSWORD DB_PASSWORD AUTH_DB_PASSWORD CATALOG_DB_PASSWORD ORDERS_DB_PASSWORD CLASSES_DB_PASSWORD ADMIN_PASSWORD; do setv $k $(openssl rand -hex 12); done
+          for k in DB_ROOT_PASSWORD DB_PASSWORD AUTH_DB_PASSWORD CATALOG_DB_PASSWORD ORDERS_DB_PASSWORD CLASSES_DB_PASSWORD CONTENT_DB_PASSWORD ADMIN_PASSWORD; do setv $k $(openssl rand -hex 12); done
           setv SERVICE_KEY $(openssl rand -hex 32)
           setv S3_BUCKET ${MediaBucket}
           setv AWS_REGION ${AWS::Region}

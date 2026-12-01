@@ -35,6 +35,7 @@ public class InternalSecurity {
    .requestMatchers(org.springframework.http.HttpMethod.PUT,"/api/v1/productos/*").hasRole("ADMINISTRADOR")
    .requestMatchers(org.springframework.http.HttpMethod.DELETE,"/api/v1/productos/*").hasRole("ADMINISTRADOR")
    .requestMatchers("/api/v1/inscripciones/**","/api/v1/pedidos/mis-pedidos","/api/v1/favoritos/**").hasAnyRole("CLIENTE","ADMINISTRADOR")
+   .requestMatchers("/api/v1/asesorias/mis-solicitudes","/api/v1/asesorias/*/solicitudes","/api/v1/asesorias/solicitudes/**").hasAnyRole("CLIENTE","ADMINISTRADOR")
    .anyRequest().authenticated());
   h.exceptionHandling(e->e.accessDeniedHandler((r,s,x)->s.setStatus(403)));return h.build();
  }

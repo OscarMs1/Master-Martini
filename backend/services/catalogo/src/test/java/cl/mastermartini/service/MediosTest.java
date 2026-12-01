@@ -46,11 +46,11 @@ class MediosTest {
     assertThrows(ResponseStatusException.class, () -> service.validarReferencia(ref));
   }
 
-  @Test void videoPideUrlFirmadaYValidaTipoYTamano() {
+  @Test void videoPideUrlFirmadaYValidaTipoYTamano() throws Exception {
     var s3 = mock(AlmacenS3.class);
     when(s3.activo()).thenReturn(true);
     when(s3.firmarSubida(anyString(), anyString(), anyLong(), any(Duration.class))).thenReturn("https://bucket/firmada");
-    var videos = new VideoService(s3);
+    var videos = new VideoService(s3, dir.toString());
     var subida = videos.prepararSubida("video/MP4", 1000);
     assertEquals("PUT", subida.metodo());
     assertEquals("video/mp4", subida.cabeceras().get("Content-Type"));
@@ -60,9 +60,43 @@ class MediosTest {
     assertThrows(ResponseStatusException.class, () -> videos.urlPublica("../secreto.mp4"));
   }
 
-  @Test void sinBucketLosVideosNoEstanDisponibles() {
-    var videos = new VideoService(new AlmacenS3("", "us-east-1", "", "", ""));
+  @Test void sinBucketLosVideosNoEstanDisponibles() throws Exception {
+    var videos = new VideoService(new AlmacenS3("", "us-east-1", "", "", ""), dir.toString());
     var e = assertThrows(ResponseStatusException.class, () -> videos.prepararSubida("video/mp4", 1000));
     assertEquals(HttpStatus.SERVICE_UNAVAILABLE, e.getStatusCode());
+  }
+
+  private static byte[] mp4() {
+    byte[] datos = new byte[64];
+    System.arraycopy(new byte[] {0, 0, 0, 0x20, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'}, 0, datos, 0, 12);
+    return datos;
+  }
+
+  @Test void sinBucketElVideoSeGuardaEnDiscoYSeSirve() throws Exception {
+    var videos = new VideoService(new AlmacenS3("", "us-east-1", "", "", ""), dir.toString());
+    String ref = videos.guardar(new MockMultipartFile("archivo", "clase.mp4", "video/mp4", mp4()));
+    assertTrue(ref.matches("/api/v1/videos/[a-f0-9-]{36}\\.mp4"));
+    var video = videos.obtener(ref.substring("/api/v1/videos/".length()));
+    assertNull(video.redireccion());
+    assertEquals("video/mp4", video.tipo());
+    assertEquals(64, video.archivo().contentLength());
+  }
+
+  @Test void videoLocalRechazaArchivosQueNoSonVideo() throws Exception {
+    var videos = new VideoService(new AlmacenS3("", "us-east-1", "", "", ""), dir.toString());
+    assertThrows(ResponseStatusException.class,
+        () -> videos.guardar(new MockMultipartFile("archivo", "falso.mp4", "video/mp4", "<script>".getBytes())));
+    assertThrows(ResponseStatusException.class,
+        () -> videos.guardar(new MockMultipartFile("archivo", "clase.exe", "video/mp4", mp4())));
+    assertThrows(ResponseStatusException.class, () -> videos.obtener("../secreto.mp4"));
+    try (var archivos = Files.list(dir)) { assertEquals(0, archivos.count()); }
+  }
+
+  @Test void elVideoDeTempladoVieneIncluido() throws Exception {
+    var videos = new VideoService(new AlmacenS3("", "us-east-1", "", "", ""), dir.toString());
+    var video = videos.obtener("templado-chocolate.mp4");
+    assertTrue(video.archivo().exists());
+    assertEquals("video/mp4", video.tipo());
+    assertThrows(ResponseStatusException.class, () -> videos.obtener("no-existe.mp4"));
   }
 }

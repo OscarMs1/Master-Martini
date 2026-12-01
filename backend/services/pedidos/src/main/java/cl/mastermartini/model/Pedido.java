@@ -28,7 +28,19 @@ public class Pedido {
   private String comuna;
   private String direccion;
   private String entrega;
+  /** Resultado del pago simulado: APROBADO o RECHAZADO. No cambia. */
   private String estado;
+
+  /**
+   * Seguimiento del pedido: RECIBIDO, EN_PREPARACION, EN_CAMINO, LISTO_PARA_RETIRO, ENTREGADO o
+   * CANCELADO. Null cuando el pago fue rechazado.
+   */
+  @Column(length = 20)
+  private String estadoPedido;
+
+  /** Última modificación (creación o cambio de estadoPedido). */
+  private java.time.Instant actualizado;
+
   private long subtotal;
   private long descuento;
   private long despacho;
@@ -132,6 +144,22 @@ public class Pedido {
 
   public void setEstado(String estado) {
     this.estado = estado;
+  }
+
+  public String getEstadoPedido() {
+    return estadoPedido;
+  }
+
+  public void setEstadoPedido(String estadoPedido) {
+    this.estadoPedido = estadoPedido;
+  }
+
+  public java.time.Instant getActualizado() {
+    return actualizado;
+  }
+
+  public void setActualizado(java.time.Instant actualizado) {
+    this.actualizado = actualizado;
   }
 
   public long getSubtotal() {

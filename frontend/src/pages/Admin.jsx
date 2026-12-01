@@ -5,9 +5,26 @@ import { useShop } from "../context/ShopContext";
 import { productosApi } from "../services/productosApi";
 import { api } from "../services/api";
 import ConsultasAdmin from "../components/admin/ConsultasAdmin";
+import PedidosAdmin from "../components/admin/PedidosAdmin";
+import AdminContenidos from "../components/admin/AdminContenidos";
+import AdminAsesorias from "../components/admin/AdminAsesorias";
 import FormularioProducto from "../components/admin/FormularioProducto";
 import TablaProductos from "../components/admin/TablaProductos";
 import Estado from "../components/Estado";
+
+const TABS = [
+  ["productos", "Productos"],
+  ["novedades", "Novedades"],
+  ["aprende", "Aprende"],
+  ["pedidos", "Pedidos"],
+  ["asesorias", "Asesorías"],
+  ["usuarios", "Usuarios"],
+  ["inscripciones", "Inscripciones"],
+  ["contactos", "Contactos"],
+  ["chatbot", "Chatbot"],
+];
+const POR_PREPARAR = ["RECIBIDO", "EN_PREPARACION"];
+
 export default function Admin() {
   const { productos, recargar, error: catalogError } = useShop();
   const [tab, setTab] = useState("productos"),
@@ -19,7 +36,8 @@ export default function Admin() {
     }),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [pendientes, setPendientes] = useState(null);
   const [editing, setEditing] = useState(undefined),
     [deleting, setDeleting] = useState(null),
     [busy, setBusy] = useState(false),
@@ -42,9 +60,28 @@ export default function Admin() {
       setLoading(false);
     }
   }
+  // El contador de solicitudes pendientes no bloquea el panel si el servicio de contenidos no responde.
+  async function cargarPendientes() {
+    try {
+      const lista = await api("/admin/asesorias/solicitudes?estado=PENDIENTE");
+      setPendientes(Array.isArray(lista) ? lista.length : null);
+    } catch {
+      setPendientes(null);
+    }
+  }
   useEffect(() => {
     cargar();
+    cargarPendientes();
   }, []);
+  function cambiarTab(t) {
+    setTab(t);
+    setMessage("");
+    setError("");
+  }
+  function pedidoActualizado(pedido) {
+    setDatos((d) => ({ ...d, pedidos: d.pedidos.map((p) => (p.id === pedido.id ? { ...p, ...pedido } : p)) }));
+  }
+  const porPreparar = datos.pedidos.filter((p) => POR_PREPARAR.includes(p.estadoPedido)).length;
   useEffect(() => {
     if (deleting) dialog.current?.showModal();
   }, [deleting]);
@@ -101,21 +138,30 @@ export default function Admin() {
           onClick={() => {
             recargar();
             cargar();
+            cargarPendientes();
           }}
         >
           Actualizar datos
         </button>
       </div>
-      <div className="admin-stats">
+      <div className="admin-stats admin-stats-resumen">
         {[
           [productos.length, "Productos"],
           [datos.usuarios.length, "Usuarios"],
           [datos.pedidos.length, "Pedidos"],
+          [porPreparar, "Pedidos por preparar", "pedidos"],
+          [pendientes ?? "—", "Solicitudes pendientes", "asesorias"],
           [datos.inscripciones.length, "Inscripciones"],
-        ].map(([count, label]) => (
-          <div key={label}>
+        ].map(([count, label, destino]) => (
+          <div key={label} className={destino && Number(count) > 0 ? "admin-stat-alerta" : undefined}>
             <strong>{count}</strong>
-            <span>{label}</span>
+            {destino ? (
+              <button type="button" className="btn btn-link p-0 admin-stat-link" onClick={() => cambiarTab(destino)}>
+                {label}
+              </button>
+            ) : (
+              <span>{label}</span>
+            )}
           </div>
         ))}
       </div>
@@ -124,18 +170,16 @@ export default function Admin() {
         role="group"
         aria-label="Secciones administrativas"
       >
-        {["productos", "novedades", "usuarios", "pedidos", "inscripciones", "contactos", "chatbot"].map(
-          (t) => (
-            <button
-              key={t}
-              className={tab === t ? "active" : ""}
-              aria-pressed={tab === t}
-              onClick={() => setTab(t)}
-            >
-              {t}
-            </button>
-          ),
-        )}
+        {TABS.map(([t, label]) => (
+          <button
+            key={t}
+            className={tab === t ? "active" : ""}
+            aria-pressed={tab === t}
+            onClick={() => cambiarTab(t)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       {(error || catalogError) && (
         <p className="alert alert-danger" role="alert">
@@ -147,7 +191,19 @@ export default function Admin() {
           {message}
         </p>
       )}
-      {tab === "novedades" ? <AdminNovedades /> : tab === "chatbot" ? <AdminChatbot /> : tab === "productos" ? (
+      {tab === "novedades" ? (
+        <AdminNovedades />
+      ) : tab === "chatbot" ? (
+        <AdminChatbot />
+      ) : tab === "aprende" ? (
+        <AdminContenidos productos={productos} />
+      ) : tab === "asesorias" ? (
+        <AdminAsesorias onCambio={cargarPendientes} />
+      ) : tab === "pedidos" ? (
+        <Estado loading={loading} error={error} retry={cargar}>
+          <PedidosAdmin pedidos={datos.pedidos} onActualizado={pedidoActualizado} recargar={cargar} />
+        </Estado>
+      ) : tab === "productos" ? (
         <>
           <div className="d-flex justify-content-between gap-3 flex-wrap mb-4">
             <input

@@ -938,3 +938,14 @@
 .suggestion-class img {width:110px;height:90px;object-fit:cover;flex-shrink:0;}
 .suggestion-class h3 {font-size:20px;margin:.15rem 0 .35rem;}
 @media (max-width:575.98px) {.suggestion-grid {grid-template-columns:repeat(2,1fr);} .suggestion-class {align-items:flex-start;} .suggestion-class img {width:80px;height:80px;}}
+
+/* Panel de administración: resumen con contadores accionables */
+.admin-stats.admin-stats-resumen { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.admin-stat-link { font-size: 11px; color: var(--green); text-decoration: underline; text-align: left; }
+.admin-stat-alerta { border-color: var(--green) !important; }
+.order-tracking { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 0; padding: 0; margin: 0 0 14px; font-size: 12px; }
+.order-tracking li { display: flex; align-items: center; color: var(--muted); }
+.order-tracking li + li::before { content: ""; width: 22px; height: 2px; background: var(--border); margin: 0 6px; }
+.order-tracking li.hecho { color: var(--green); }
+.order-tracking li.hecho + li.hecho::before { background: var(--green); }
+.order-tracking li[aria-current="step"] { font-weight: 700; color: var(--green); }

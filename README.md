@@ -29,7 +29,7 @@ Las versiones que funcionan juntas llevan el mismo tag en ambos repositorios (po
 | Pruebas | Vitest (frontend), JUnit (backend) y comprobaciones REST |
 | Construcción | npm y Maven, ejecutados automáticamente durante la compilación de Docker |
 
-El frontend consulta los endpoints `/api/v1` desde una misma dirección. Internamente, cuatro servicios Spring Boot se encargan de las cuentas, el catálogo, los pedidos y las clases. No es necesario iniciarlos por separado.
+El frontend consulta los endpoints `/api/v1` desde una misma dirección. Internamente, cinco servicios Spring Boot se encargan de las cuentas, el catálogo, los pedidos, las clases y los contenidos de aprendizaje y asesorías. No es necesario iniciarlos por separado.
 
 ## Funcionalidades
 
@@ -60,6 +60,7 @@ master-martini/
 │       ├── catalogo/         Productos, inventario y novedades
 │       ├── pedidos/          Compras simuladas e historial
 │       ├── clases-contacto/  Talleres, inscripciones y consultas
+│       ├── contenidos/       Fichas técnicas, recetas, cursos y asesorías
 │       ├── common/           Código compartido
 │       ├── Dockerfile
 │       └── pom.xml
@@ -71,7 +72,7 @@ master-martini/
 └── README.md
 ```
 
-Los cuatro microservicios son aplicaciones independientes. `common` es una biblioteca de apoyo, **no** un quinto servicio. Cada microservicio tiene su propio esquema en MySQL.
+Los cinco microservicios son aplicaciones independientes. `common` es una biblioteca de apoyo, **no** un sexto servicio. Cada microservicio tiene su propio esquema en MySQL.
 
 ## Requisitos previos
 
@@ -108,6 +109,7 @@ AUTH_DB_PASSWORD=DemoAuthDb2026Ee137P
 CATALOG_DB_PASSWORD=DemoCatalogDb2026Ff248Q
 ORDERS_DB_PASSWORD=DemoOrdersDb2026Gg359R
 CLASSES_DB_PASSWORD=DemoClassesDb2026Hh460S
+CONTENT_DB_PASSWORD=DemoContentDb2026Jj571U
 ```
 
 Estos valores permiten configurar una **demostración local nueva**, pero son públicos y deben sustituirse por claves privadas si se comparte o despliega la aplicación. Las contraseñas de MySQL deben utilizar letras y números; la contraseña inicial del administrador debe tener al menos 12 caracteres, incluir letras y números y no superar 72 bytes. `SERVICE_KEY` también debe ser privada. `JWT_SECRET` es **obligatorio** (sin él `docker compose` no inicia), firma los tokens de sesión y debe tener al menos 32 caracteres; puedes generar uno con `openssl rand -hex 32`. Si lo cambias, todos los usuarios deben volver a iniciar sesión.
@@ -124,7 +126,7 @@ Con Docker Desktop abierto, desde `master-martini` ejecuta:
 docker compose up -d --build
 ```
 
-Este comando construye el frontend y los cuatro microservicios, prepara MySQL y pone en marcha la aplicación. La primera vez descarga las imágenes necesarias y ejecuta las pruebas de Maven durante la construcción.
+Este comando construye el frontend y los cinco microservicios, prepara MySQL y pone en marcha la aplicación. La primera vez descarga las imágenes necesarias y ejecuta las pruebas de Maven durante la construcción.
 
 ### 4. Abrir Master Martini
 
@@ -227,7 +229,7 @@ La comprobación REST adicional se encuentra en `scripts/verificar-api.py`. **Cr
 | Docker no inicia | Abrir Docker Desktop y esperar a que el motor esté disponible. |
 | `docker compose` no se reconoce | Comprobar la instalación de Docker Desktop y abrir una terminal nueva. |
 | La página no abre en `localhost:8095` | Ejecutar `docker compose ps` y comprobar que `frontend` esté iniciado. |
-| El catálogo o las clases no cargan | Revisar `docker compose logs --tail=100 auth-usuarios catalogo clases-contacto`. |
+| El catálogo o las clases no cargan | Revisar `docker compose logs --tail=100 auth-usuarios catalogo clases-contacto contenidos`. |
 | Un microservicio se inicia y se detiene | Consultar sus registros y comprobar las variables de `.env` y la conexión con MySQL. |
 | El administrador no puede iniciar sesión | Verificar su correo y contraseña original; la clave en `.env` solo se usa al crear la cuenta. |
 | Modifiqué el código, pero no aparecen los cambios | Ejecutar `docker compose up -d --build` para reconstruir las imágenes. |
@@ -244,8 +246,9 @@ La comprobación REST adicional se encuentra en `scripts/verificar-api.py`. **Cr
 
 ## Documentación y fuentes
 
+- [Documentación técnica](docs/DOCUMENTACION_TECNICA.md) ([PDF](docs/DOCUMENTACION_TECNICA.pdf)): arquitectura completa de la app, el backend y la web, configuración y cómo correr las pruebas.
 - [Guía de revisión EV3](docs/GUIA-EV3.md): recorrido de las funcionalidades.
-- [Arquitectura](docs/ARQUITECTURA_MICROSERVICIOS.md): organización y comunicación de los cuatro microservicios.
+- [Arquitectura](docs/ARQUITECTURA_MICROSERVICIOS.md): organización y comunicación de los cinco microservicios.
 - [Verificación](docs/VERIFICACION.md): pruebas y comprobaciones disponibles.
 - [Especificación de requisitos (ERS)](docs/ERS.md): qué debe hacer el sistema, en forma simple.
 - [API y autenticación](docs/API.md): rutas `/api/v1`, Swagger, login por token y preguntas del chatbot.
