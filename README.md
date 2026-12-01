@@ -6,6 +6,15 @@ Proyecto académico desarrollado con React, Vite, Spring Boot, Java 25 y MySQL 8
 
 > **Proyecto de demostración académica, no oficial.** No está afiliado comercialmente a Master Martini Chile. No procesa pagos reales ni envía pedidos a la empresa.
 
+### Repositorios del proyecto
+
+| Repositorio | Contenido |
+| --- | --- |
+| **[Master-Martini](https://github.com/OscarMs1/Master-Martini)** (este) | Backend (microservicios Spring Boot + MySQL), página web (React) y Docker Compose. |
+| **[Master-martini-app](https://github.com/OscarMs1/Master-martini-app)** | Aplicación Android (Kotlin, Jetpack Compose) que usa este mismo backend. El APK firmado está en sus [Releases](https://github.com/OscarMs1/Master-martini-app/releases). |
+
+Las versiones que funcionan juntas llevan el mismo tag en ambos repositorios (por ejemplo `v1.0`). La app y la web comparten cuentas, pedidos, inscripciones, favoritos, direcciones y reseñas.
+
 ## Tecnologías
 
 | Capa | Tecnologías |
