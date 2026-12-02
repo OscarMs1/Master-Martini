@@ -1,6 +1,29 @@
 # Ajustes para la EC2 de AWS. Se usa junto al compose.yaml:
 #   docker compose -f compose.yaml -f compose.aws.yaml up -d --build
+#
+# Caddy escucha en los puertos 80 y 443 (HTTPS con certificado gratuito de Let's Encrypt) y reenvía
+# al frontend. Define en .env: SITE_DOMAIN, FRONTEND_ORIGIN, COOKIE_SECURE=true y PROXIES_CONFIABLES=1.
 services:
   frontend:
+    # Ya no se publica en el puerto 80: ahora entra Caddy. Queda solo el acceso local para depurar.
+    ports: !override
+      - "127.0.0.1:8095:8080"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Define SITE_DOMAIN en .env, por ejemplo 3-224-65-184.sslip.io}
     ports:
-      - "80:8080"
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+
+volumes:
+  caddy_data:
+  caddy_config:

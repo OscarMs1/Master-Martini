@@ -85,6 +85,11 @@ Resources:
           ToPort: 80
           CidrIp: 0.0.0.0/0
           Description: HTTP (CloudFront y pruebas)
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS (Caddy con Let's Encrypt)
 
   Server:
     Type: AWS::EC2::Instance
