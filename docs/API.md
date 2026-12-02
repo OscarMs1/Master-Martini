@@ -8,7 +8,7 @@ Con el proyecto levantado, abre:
 - AWS: `https://dxxxx.cloudfront.net/swagger-ui.html`
 
 Arriba a la derecha, en **"Select a definition"**, eliges el servicio: `auth-usuarios`, `catalogo`,
-`pedidos` o `clases-contacto`. Todas las rutas se llaman a través del gateway.
+`pedidos`, `clases-contacto` o `contenidos`. Todas las rutas se llaman a través del gateway.
 
 Para probar rutas que exigen cuenta:
 
@@ -39,6 +39,7 @@ llaves foráneas reales mapeadas con JPA:
 | catalogo | `Resena` | N:1 con `Producto` (`@ManyToOne`, FK `resena.producto_id`) |
 | clases-contacto | `Inscripcion` | N:1 con `Clase` (`@ManyToOne`, FK `inscripcion.clase_id`) |
 | pedidos | `Pedido` | 1:N con sus líneas (`@ElementCollection`, tabla `pedido_lineas`) |
+| contenidos | `SolicitudAsesoria` | N:1 con `Asesoria` (`@ManyToOne`, FK `solicitud_asesoria.asesoria_id`) |
 | auth-usuarios | `RefreshToken` | N:1 con el usuario (por email) |
 
 Las referencias **entre microservicios**, como `usuarioId` en un pedido o `productoId` en una línea,
@@ -156,3 +157,95 @@ administrador vea qué se consulta más. Está en el panel de administración, p
 `porDia` trae los últimos 14 días (hora de Chile), `masFrecuentes` las 20 preguntas más repetidas y
 `recientes` las últimas 50. La tabla `consulta_asistente` vive en la base de `clases-contacto` y se
 crea sola al arrancar.
+
+## Contenidos de "Aprende" (servicio `contenidos`)
+
+Fichas técnicas, recetas y cursos que antes estaban fijos en la app Android. Se cargan al iniciar
+(seed idempotente: solo si la tabla está vacía) y conservan como `slug` los ids de la app
+(`v-templado`, `r-kuchen`, `c-chocolate`, `c-hoja`, `c-vitrina`…).
+
+| Método y ruta | Quién | Descripción |
+|---|---|---|
+| `GET /api/v1/contenidos?tipo=TECNICA` | público | Solo publicados. `tipo` opcional (`TECNICA`, `RECETA`, `CURSO`). Primero los `nuevo` y luego por `actualizado` desc |
+| `GET /api/v1/contenidos/{idOSlug}` | público | Id numérico o slug. 404 si no existe o no está publicado |
+| `GET /api/v1/admin/contenidos` | admin | Todos, incluidos los no publicados |
+| `POST /api/v1/admin/contenidos` | admin | `ContenidoRequest` → 201 + `ContenidoDto` |
+| `PUT /api/v1/admin/contenidos/{id}` | admin | `ContenidoRequest` → `ContenidoDto` |
+| `DELETE /api/v1/admin/contenidos/{id}` | admin | 204 |
+
+```json
+{
+  "id": 1, "slug": "v-templado", "tipo": "TECNICA",
+  "titulo": "Templado de chocolate paso a paso", "categoria": "Chocolatería",
+  "duracion": "Lectura · 5 min", "dificultad": "FACIL", "descripcion": "…",
+  "pasos": ["…"], "ingredientes": [], "productosIds": [3],
+  "imagenUrl": null, "videoUrl": "/api/v1/videos/templado-chocolate.mp4", "fuenteUrl": null,
+  "autor": "Contenido académico", "nuevo": true, "publicado": true,
+  "creado": "2026-12-01T12:00:00Z", "actualizado": "2026-12-01T12:00:00Z"
+}
+```
+
+- En un `CURSO`, `pasos` son los módulos. `dificultad`: `FACIL`, `MEDIO`, `AVANZADO`.
+- `ContenidoRequest` tiene los mismos campos salvo `id`, `creado` y `actualizado` (si se reenvían, se
+  ignoran). Validaciones: `titulo` 3–120, `categoria` 2–40, `descripcion` 10–2000, `duracion` ≤ 40,
+  `pasos` 1–20 ítems de ≤ 600, `ingredientes` ≤ 40 ítems de ≤ 200, URLs ≤ 500 (`/api/v1/…` o `https://…`).
+  Sin `slug` se genera desde el título (sin tildes; con sufijo `-2`, `-3`… si ya existe). Un `slug`
+  repetido responde 409. `publicado` vale `true` y `nuevo` `false` si no se envían.
+- `productosIds` del seed se resuelven contra el catálogo buscando palabras clave en el nombre del
+  producto (por ejemplo "cobertura" → "Cobertura de chocolate"). Si una palabra no coincide con ningún
+  producto (manteca de cacao, brillo) se omite. Si el administrador edita el contenido, manda su lista.
+- Las imágenes se suben con `POST /api/v1/admin/imagenes` (catálogo) y se guarda la `url` devuelta.
+
+## Asesorías (servicio `contenidos`)
+
+| Método y ruta | Quién | Descripción |
+|---|---|---|
+| `GET /api/v1/asesorias` | público | Solo activas |
+| `POST /api/v1/asesorias/{id}/solicitudes` | cliente | `{fechaPreferida, horario, modalidad, telefono, mensaje}` → 201 + `SolicitudDto` |
+| `GET /api/v1/asesorias/mis-solicitudes` | cliente | Las propias, más recientes primero |
+| `POST /api/v1/asesorias/solicitudes/{id}/cancelar` | dueño | Solo desde `PENDIENTE` o `CONFIRMADA` |
+| `GET /api/v1/admin/asesorias` | admin | Activas e inactivas |
+| `POST`, `PUT /{id}`, `DELETE /{id}` en `/api/v1/admin/asesorias` | admin | CRUD. Con solicitudes, `DELETE` la desactiva (`activa=false`) |
+| `GET /api/v1/admin/asesorias/solicitudes?estado=PENDIENTE` | admin | `estado` opcional |
+| `PATCH /api/v1/admin/asesorias/solicitudes/{id}` | admin | `{"estado": "CONFIRMADA", "notaAdmin": "…"}` |
+
+- `AsesoriaDto`: `{id, titulo, descripcion, modalidad, duracionMinutos, activa}`; `modalidad`:
+  `VIDEOLLAMADA`, `PRESENCIAL` o `AMBAS`. Request: `titulo` 3–120, `descripcion` 10–1000,
+  `duracionMinutos` 15–480.
+- Solicitud: `horario` `MANANA` o `TARDE`; `modalidad` `VIDEOLLAMADA` o `PRESENCIAL`, compatible con la
+  asesoría; `telefono` con el mismo formato que en la compra (`[+0-9 -]{8,16}`); `mensaje` ≤ 1000,
+  opcional. `fechaPreferida` debe ser día hábil (lunes a viernes), desde mañana y hasta 90 días (hora
+  de Chile). Esos errores responden 400 con `fields` (`fechaPreferida` o `modalidad`).
+- **Nombre y correo** no los envía el cliente: el gateway agrega `X-User-Name` y `X-User-Email` de la
+  cuenta con sesión, y el servicio los guarda en la solicitud.
+- Un cliente no puede tener dos solicitudes `PENDIENTE` para la misma asesoría (409).
+- Estados: `PENDIENTE` → `CONFIRMADA` → `REALIZADA`; `CANCELADA` desde `PENDIENTE` o `CONFIRMADA`.
+  `REALIZADA` y `CANCELADA` son finales. Una transición no permitida responde 409 con un `message`
+  que indica las opciones válidas. Enviar el mismo estado actual (no final) solo actualiza `notaAdmin`.
+
+## Estado de los pedidos (servicio `pedidos`)
+
+`estado` sigue siendo el resultado del pago (`APROBADO` / `RECHAZADO`). Cada pedido trae además
+`estadoPedido` y `actualizado` (en `mis-pedidos` y en `GET /api/v1/admin/pedidos`).
+
+- Valores: `RECIBIDO`, `EN_PREPARACION`, `EN_CAMINO` (solo `entrega = domicilio`),
+  `LISTO_PARA_RETIRO` (solo `entrega = retiro`), `ENTREGADO`, `CANCELADO`.
+- Un pedido aprobado nace en `RECIBIDO`; uno rechazado tiene `estadoPedido = null` y no cambia. Los
+  pedidos aprobados anteriores quedan en `RECIBIDO` con una migración idempotente al iniciar.
+- Se avanza (o se salta hacia adelante), nunca se retrocede. `CANCELADO` desde cualquier estado no
+  final. `ENTREGADO` y `CANCELADO` son finales.
+
+`PATCH /api/v1/admin/pedidos/{id}/estado` (admin) con `{"estado": "EN_PREPARACION"}` devuelve el pedido
+actualizado; una transición inválida responde 409 con `message`. Al cancelar se devuelve el stock al
+catálogo con una llamada interna idempotente; si el catálogo no responde, la cancelación falla (503) y
+se puede reintentar sin sumar stock dos veces.
+
+## Videos
+
+- Con S3: `POST /api/v1/admin/videos` entrega una URL firmada para subir directo al bucket.
+- Sin S3 (local): `POST /api/v1/admin/videos/archivo` (admin, multipart `archivo`, MP4 o WEBM, máximo
+  60 MB) → `{"url": "/api/v1/videos/<uuid>.mp4"}`. Se revisa la firma del archivo, no solo la
+  extensión. Es la única ruta en la que nginx y el gateway aceptan cuerpos de hasta 60 MB (el resto, 6 MB).
+- `GET /api/v1/videos/{nombre}` sirve el video desde el volumen `uploads` (o redirige a S3) y admite
+  `Range`, para que el reproductor pueda adelantar. El video `templado-chocolate.mp4` viene incluido en
+  el catálogo y es el `videoUrl` de `v-templado`.

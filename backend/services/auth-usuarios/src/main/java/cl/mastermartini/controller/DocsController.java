@@ -17,9 +17,10 @@ public class DocsController {
   private final RestClient client = RestClient.create();
 
   public DocsController(@Value("${app.catalog-url}") String catalog, @Value("${app.orders-url}") String orders,
-      @Value("${app.classes-url}") String classes, @Value("${app.service-key}") String key,
+      @Value("${app.classes-url}") String classes, @Value("${app.content-url:http://contenidos:8080}") String content,
+      @Value("${app.service-key}") String key,
       @Value("${springdoc.api-docs.enabled:true}") boolean activo) {
-    this.servicios = Map.of("catalogo", catalog, "pedidos", orders, "clases-contacto", classes);
+    this.servicios = Map.of("catalogo", catalog, "pedidos", orders, "clases-contacto", classes, "contenidos", content);
     this.key = key;
     this.activo = activo;
   }

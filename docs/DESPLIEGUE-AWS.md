@@ -167,6 +167,35 @@ docker compose -f compose.yaml -f compose.aws.yaml up -d
 
 Por último, actualiza el CORS del bucket (paso 1.4) con ese mismo dominio.
 
+## 5b. HTTPS sin CloudFront (Caddy + sslip.io)
+
+En el Learner Lab CloudFront no se puede crear. Para tener HTTPS igual (la app Android lo exige) se usa
+**Caddy** en la misma EC2, con un nombre gratuito de [sslip.io](https://sslip.io): `3-224-65-184.sslip.io`
+resuelve a `3.224.65.184`, y Caddy pide solo un certificado real a Let's Encrypt y lo renueva.
+
+1. En el **security group** de la EC2 abre el puerto **443** (TCP, desde cualquier origen). El 80 también
+   debe seguir abierto: Let's Encrypt lo usa para comprobar el dominio.
+2. En el `.env` del servidor define (cambia la IP por tu Elastic IP, con guiones):
+
+```dotenv
+SITE_DOMAIN=3-224-65-184.sslip.io
+FRONTEND_ORIGIN=https://3-224-65-184.sslip.io
+COOKIE_SECURE=true
+PROXIES_CONFIABLES=1
+```
+
+   `PROXIES_CONFIABLES=1` hace que el límite de preguntas del chatbot use la IP real del visitante y no
+   la de Caddy.
+3. Actualiza el CORS del bucket (paso 1.4) agregando `https://3-224-65-184.sslip.io` a `AllowedOrigins`.
+4. Levanta todo: `docker compose -f compose.yaml -f compose.aws.yaml up -d --build`. La primera vez Caddy
+   tarda unos segundos en obtener el certificado.
+5. Prueba `https://3-224-65-184.sslip.io`. En la app compílala con
+   `-PmmApiUrl=https://3-224-65-184.sslip.io/`.
+
+Con `COOKIE_SECURE=true` el inicio de sesión web **solo funciona por HTTPS**; la dirección `http://` redirige
+a `https://`. Si cambias de IP, cambia el nombre y las tres variables. Dependes de un servicio gratuito de
+terceros: para algo permanente conviene un dominio propio.
+
 ## 6. Cómo funcionan los medios
 
 | Qué | Cómo |

@@ -18,6 +18,25 @@ class SeguridadTest {
  @RestController static class Probe {
   @GetMapping("/api/v1/admin/probe") String admin(){return "ok";}
   @PostMapping("/api/v1/admin/probe") String write(){return "ok";}
+  @GetMapping({"/api/v1/contenidos","/api/v1/contenidos/{slug}","/api/v1/asesorias","/api/v1/asesorias/mis-solicitudes"}) String contenidos(){return "ok";}
+  @PostMapping({"/api/v1/asesorias/{id}/solicitudes","/api/v1/admin/videos/archivo"}) String solicitar(){return "ok";}
+  @PatchMapping("/api/v1/admin/pedidos/{id}/estado") String estado(){return "ok";}
+ }
+ @Test void contenidosYAsesoriasSeLeenSinCuenta() throws Exception {
+  mvc.perform(get("/api/v1/contenidos")).andExpect(status().isOk());
+  mvc.perform(get("/api/v1/contenidos/v-templado")).andExpect(status().isOk());
+  mvc.perform(get("/api/v1/asesorias")).andExpect(status().isOk());
+ }
+ @Test void solicitarAsesoriaExigeSesion() throws Exception {
+  mvc.perform(post("/api/v1/asesorias/1/solicitudes")).andExpect(status().isUnauthorized());
+  mvc.perform(get("/api/v1/asesorias/mis-solicitudes")).andExpect(status().isUnauthorized());
+  mvc.perform(post("/api/v1/asesorias/1/solicitudes").with(user("cliente").roles("CLIENTE"))).andExpect(status().isOk());
+ }
+ @Test void estadoDePedidoYVideosSoloAdmin() throws Exception {
+  mvc.perform(patch("/api/v1/admin/pedidos/1/estado")).andExpect(status().isUnauthorized());
+  mvc.perform(patch("/api/v1/admin/pedidos/1/estado").with(user("cliente").roles("CLIENTE"))).andExpect(status().isForbidden());
+  mvc.perform(patch("/api/v1/admin/pedidos/1/estado").with(user("admin").roles("ADMINISTRADOR"))).andExpect(status().isOk());
+  mvc.perform(post("/api/v1/admin/videos/archivo").with(user("cliente").roles("CLIENTE"))).andExpect(status().isForbidden());
  }
  @Test void anonimoNoAccede() throws Exception {mvc.perform(get("/api/v1/admin/probe")).andExpect(status().isUnauthorized());}
  @Test void clienteNoAdmin() throws Exception {mvc.perform(get("/api/v1/admin/probe").with(user("cliente").roles("CLIENTE"))).andExpect(status().isForbidden());}

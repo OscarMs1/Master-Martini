@@ -103,6 +103,8 @@ public class SecurityConfig {
                     .permitAll()
                     // Las reseñas se pueden leer sin cuenta; escribir exige sesión y CSRF.
                     .requestMatchers(HttpMethod.GET, "/api/v1/resenas/producto/*").permitAll()
+                    // Contenidos de "Aprende" y oferta de asesorías: lectura pública. Solicitar exige sesión.
+                    .requestMatchers(HttpMethod.GET, "/api/v1/contenidos", "/api/v1/contenidos/*", "/api/v1/asesorias").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/pedidos", "/api/v1/contactos", "/api/v1/asistente")
                     .permitAll()
                     .requestMatchers("/api/v1/admin/**")
@@ -135,7 +137,7 @@ public class SecurityConfig {
   CorsConfigurationSource corsConfigurationSource(@Value("${app.frontend-origin}") String origin) {
     CorsConfiguration c = new CorsConfiguration();
     c.setAllowedOrigins(java.util.Arrays.stream(origin.split(",")).map(String::trim).toList());
-    c.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+    c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
     c.setAllowedHeaders(List.of("Content-Type", "Authorization"));
     c.setAllowCredentials(true);
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

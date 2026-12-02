@@ -85,6 +85,11 @@ Resources:
           ToPort: 80
           CidrIp: 0.0.0.0/0
           Description: HTTP (CloudFront y pruebas)
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS (Caddy con Let's Encrypt)
 
   Server:
     Type: AWS::EC2::Instance
@@ -131,7 +136,7 @@ Resources:
           cd Master-Martini
           cp .env.example .env
           setv() { sed -i "s|^$1=.*|$1=$2|" .env; }
-          for k in DB_ROOT_PASSWORD DB_PASSWORD AUTH_DB_PASSWORD CATALOG_DB_PASSWORD ORDERS_DB_PASSWORD CLASSES_DB_PASSWORD ADMIN_PASSWORD; do setv $k $(openssl rand -hex 12); done
+          for k in DB_ROOT_PASSWORD DB_PASSWORD AUTH_DB_PASSWORD CATALOG_DB_PASSWORD ORDERS_DB_PASSWORD CLASSES_DB_PASSWORD CONTENT_DB_PASSWORD ADMIN_PASSWORD; do setv $k $(openssl rand -hex 12); done
           setv SERVICE_KEY $(openssl rand -hex 32)
           setv S3_BUCKET ${MediaBucket}
           setv AWS_REGION ${AWS::Region}

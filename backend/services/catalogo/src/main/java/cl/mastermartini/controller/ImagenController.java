@@ -45,9 +45,22 @@ public class ImagenController {
     return videos.prepararSubida(r.tipo(), r.tamano());
   }
 
+  /** Subida directa de video (MP4 o WEBM, máx. 60 MB) para instalaciones sin S3. */
+  @PostMapping("/admin/videos/archivo")
+  @ResponseStatus(HttpStatus.CREATED)
+  public Map<String, String> subirVideoArchivo(@RequestParam("archivo") MultipartFile file) throws IOException {
+    return Map.of("url", videos.guardar(file));
+  }
+
+  /** Video local, incluido en el servicio o, con S3, redirección al bucket. Admite Range (streaming). */
   @GetMapping("/videos/{name}")
   public ResponseEntity<Resource> video(@PathVariable String name) {
-    return redirigir(videos.urlPublica(name));
+    var video = videos.obtener(name);
+    if (video.redireccion() != null) return redirigir(video.redireccion());
+    return ResponseEntity.ok().contentType(MediaType.parseMediaType(video.tipo()))
+      .header("X-Content-Type-Options", "nosniff")
+      .header("Cache-Control", "public, max-age=86400")
+      .body(video.archivo());
   }
 
   private static <T> ResponseEntity<T> redirigir(String url) {

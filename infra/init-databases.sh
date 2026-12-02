@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 export MYSQL_PWD="$DB_ROOT_PASSWORD"
-for spec in "mm_auth:auth_app:$AUTH_DB_PASSWORD" "mm_catalog:catalog_app:$CATALOG_DB_PASSWORD" "mm_orders:orders_app:$ORDERS_DB_PASSWORD" "mm_classes:classes_app:$CLASSES_DB_PASSWORD"; do
+for spec in "mm_auth:auth_app:$AUTH_DB_PASSWORD" "mm_catalog:catalog_app:$CATALOG_DB_PASSWORD" "mm_orders:orders_app:$ORDERS_DB_PASSWORD" "mm_classes:classes_app:$CLASSES_DB_PASSWORD" "mm_content:content_app:$CONTENT_DB_PASSWORD"; do
   db=${spec%%:*}
   rest=${spec#*:}
   user=${rest%%:*}

@@ -1,0 +1,20 @@
+[
+  {
+    "titulo": "Asesoría técnica con un chef",
+    "descripcion": "30 minutos con un chef para resolver dudas de formulación, uso de productos o procesos de tu negocio, por videollamada o en tu local.",
+    "modalidad": "AMBAS",
+    "duracionMinutos": 30
+  },
+  {
+    "titulo": "Diagnóstico de vitrina y conservación",
+    "descripcion": "Revisión presencial de tu vitrina: orden, rotación, etiquetado de alérgenos y cadena de frío, con recomendaciones por escrito.",
+    "modalidad": "PRESENCIAL",
+    "duracionMinutos": 60
+  },
+  {
+    "titulo": "Asesoría de costeo de recetas",
+    "descripcion": "Videollamada para calcular el costo por porción de tus recetas, definir mermas y fijar precios de venta con los productos que usas.",
+    "modalidad": "VIDEOLLAMADA",
+    "duracionMinutos": 45
+  }
+]

@@ -30,7 +30,7 @@ public class ApiExceptionHandler {
 
   @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
   public ResponseEntity<?> uploadTooLarge() {
-    return ResponseEntity.status(413).body(Map.of("message", "La imagen supera el máximo de 5 MB."));
+    return ResponseEntity.status(413).body(Map.of("message", "El archivo supera el tamaño máximo permitido (imágenes 5 MB, videos 60 MB)."));
   }
 
   @ExceptionHandler(AuthenticationException.class)

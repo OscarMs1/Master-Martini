@@ -17,4 +17,21 @@ import cl.mastermartini.dto.*;import java.util.*;import org.springframework.jdbc
   }
   var result=new ReservaResponse(subtotal,descuento,lines);jdbc.update("UPDATE reserva_inventario SET respuesta=? WHERE clave=?",mapper.writeValueAsString(result),r.key());return result;
  }
+ /**
+  * Devuelve al inventario lo que descontó una reserva (pedido cancelado). Idempotente: la tabla
+  * devolucion_inventario registra la clave y una segunda llamada no vuelve a sumar stock.
+  * Responde true si devolvió stock en esta llamada.
+  */
+ @Transactional public boolean devolver(String key)throws Exception{
+  var filas=jdbc.queryForList("SELECT solicitud,respuesta FROM reserva_inventario WHERE clave=? FOR UPDATE",key);
+  if(filas.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Reserva no encontrada.");
+  var fila=filas.get(0);
+  if(fila.get("respuesta")==null)return false;
+  ReservaRequest solicitud=mapper.readValue((String)fila.get("solicitud"),ReservaRequest.class);
+  if(!solicitud.descontar())return false;
+  if(jdbc.update("INSERT IGNORE INTO devolucion_inventario(clave) VALUES(?)",key)==0)return false;
+  var respuesta=mapper.readValue((String)fila.get("respuesta"),ReservaResponse.class);
+  for(var l:respuesta.lineas())jdbc.update("UPDATE producto SET stock=stock+? WHERE id=?",l.cantidad(),l.productoId());
+  return true;
+ }
 }
